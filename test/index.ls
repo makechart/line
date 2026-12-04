@@ -95,3 +95,17 @@ mctest.suite do
         for i from 1 to 3
           c.anim.step 50
           ctx.capture "t#{i * 50}"
+
+# 樣式預設集 ( mod.styles ): 直接拿 mod 裡的 config 套, 跟網站一樣只合併部分設定
+settle = (c, ctx) ->
+  if c.anim => for i from 0 til 100 => c.anim.step 16
+  else ctx.wait 1000
+style = (id) -> (c) ->
+  c.config c.mod.styles.find(-> it.id == id).config
+  c.resize!
+  c.render!
+mctest.suite do
+  size: [560, 340]
+  data: {four: mk(4)}
+  cases: <[default smooth markers area bold minimal]>.map (id) ->
+    {name: "style-#id", data: \four, steps: [style(id), settle]}

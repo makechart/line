@@ -30,6 +30,42 @@ mod = ({context, t}) ->
     binding:
       value: [1 to sample-count].map -> {key: "val#it"}
       order: {key: \order}
+  # 樣式預設集: 編輯器套用時先重設為預設值, 再深度合併 config ( palette 與 background 保留 ),
+  # 所以 config 只寫跟預設不同的部分
+  styles:
+    * id: \default, name: {en: "Default", "zh-TW": "預設"}, config: {}
+    # 平滑曲線, 不畫點, 加淡格線
+    * id: \smooth, name: {en: "Smooth", "zh-TW": "平滑曲線"}
+      config:
+        line: {mode: \curve, stroke-width: 2}
+        dot: {show: false}
+        yaxis: {grid: {show: true}}
+    # 粗一點的線配白底空心大圓點
+    * id: \markers, name: {en: "Markers", "zh-TW": "資料點"}
+      config:
+        line: {stroke-width: 2}
+        dot: {size: 4.5, stroke-width: 2, fill: \#fff}
+        yaxis: {grid: {show: true, dash: '3 3'}}
+    # 線下填色
+    * id: \area, name: {en: "Area", "zh-TW": "面積填色"}
+      config:
+        mode: \area
+        area: {opacity: 0.15}
+        line: {stroke-width: 2}
+        dot: {show: false}
+    # 粗線, 名字直接標在線尾, 不用圖例
+    * id: \bold, name: {en: "Bold, labeled", "zh-TW": "粗線直標"}
+      config:
+        line: {stroke-width: 4}
+        dot: {show: false}
+        legend: {mode: \direct}
+    # 極簡: 細線, 不畫點, 拿掉 Y 軸線改用虛線格線, 圖例放到下方
+    * id: \minimal, name: {en: "Minimal", "zh-TW": "極簡"}
+      config:
+        line: {stroke-width: 1.5}
+        dot: {show: false}
+        yaxis: {baseline: {show: false}, grid: {show: true, dash: '2 4', opacity: 0.25}}
+        legend: {position: \bottom}
   config: chart.utils.config.from({
     preset: \default
     legend: \legend
@@ -372,13 +408,15 @@ mod = ({context, t}) ->
     @scale.x.domain @extent.x
     @scale.y.domain (if @cfg.mode == \bump => [@extent.y.1, @extent.y.0] else @extent.y)
 
+    @legend.config({} <<< @cfg.legend <<< (if @cfg.mode == \diff => {selectable: false} else {}))
+    @legend.update!
+    # 圖例要先更新並重排版面, 下面量到的 yaxis 高度才對 - 不然圖例從右邊換到下方時,
+    # 量到的是還沒排成橫的圖例擠出來的高度, 刻度會太少 ( 要再 resize 一次才對 )
+    @layout.update false
     max-tick = Math.ceil(@layout.get-box \yaxis .height / 40) >? 2
     yticks = if @cfg.mode == \bump => [1 to ((@parsed.length or 1) >? 1)]
     else @scale.y.ticks((@cfg.{}yaxis.tick.count or 4) <? max-tick)
     yfmt = chart.utils.format.auto yticks
-
-    @legend.config({} <<< @cfg.legend <<< (if @cfg.mode == \diff => {selectable: false} else {}))
-    @legend.update!
 
     @yaxis.config @cfg.yaxis
     @yaxis.ticks yticks
@@ -411,7 +449,8 @@ mod = ({context, t}) ->
       [w,h] = [box.width, box.height]
       @tint.set @cfg.palette
       r = @cfg.dot.size + @cfg.dot.strokeWidth
-      offset = if !@cfg.stack and @cfg.mode == \area => @cfg.area.offset else 0
+      # area.offset 的預設值是 0, 核心不會把 falsy 的預設值填進 cfg, 所以要自己補 0 ( 不然 y 的範圍是 NaN, 面積畫不出來 )
+      offset = if !@cfg.stack and @cfg.mode == \area => (@cfg.area.offset or 0) else 0
       @scale.x.range [0, w - r]
       @scale.y.range [h, h * offset]
       @brush.extent [[0, 0], [(w >? 1), (h >? 1)]]
@@ -424,7 +463,7 @@ mod = ({context, t}) ->
     vbox = @layout.get-box \view
     lbox = @layout.get-box \yaxis
     yseg = @parsed.length >? 1
-    yoffset = if !@cfg.stack and @cfg.mode == \area => (@box.height - @cfg.dot.size) * @cfg.area.offset else 0
+    yoffset = if !@cfg.stack and @cfg.mode == \area => (@box.height - @cfg.dot.size) * (@cfg.area.offset or 0) else 0
 
     # 容器縮放時 @plotdb/chart ( >= 3.9.1 ) 會開 anim.immediate, 這裡照常補間即可
     tween = (n, attrs) ~> @anim.tween n, attrs, {duration: 150}
