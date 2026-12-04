@@ -107,5 +107,15 @@ style = (id) -> (c) ->
 mctest.suite do
   size: [560, 340]
   data: {four: mk(4)}
-  cases: <[default smooth markers area bold minimal]>.map (id) ->
-    {name: "style-#id", data: \four, steps: [style(id), settle]}
+  cases: [
+    ...(<[default smooth markers bold minimal]>.map (id) ->
+      {name: "style-#id", data: \four, steps: [style(id), settle]})
+    # 舊設定的 dot.fill 是 boolean: false 用背景色 ( 預設 transparent, 空心點 )
+    {
+      name: \dot-fill-false, data: \four
+      steps: [
+        (c) -> c.config {dot: {fill: false, size: 5, stroke-width: 2}}; c.resize!; c.render!
+        settle
+      ]
+    }
+  ]

@@ -2,8 +2,13 @@
 
 ## v0.1.0
 
- - add `styles`: style presets for quick style picking ( `default`, `smooth`, `markers`, `area`, `bold`, `minimal` ).
-   each is `{id, name: {en, zh-TW}, config}`, and `config` only has what differs from the defaults
+ - add `styles`: style presets for quick style picking ( `default`, `smooth`, `markers`, `bold`, `minimal` ).
+   each is `{id, name: {en, zh-TW}, config}`, and `config` only has what differs from the defaults.
+   styles only change the look, never structural settings such as `mode`, `stack` or `area.*`,
+   since built-in charts like area, bump and streamgraph share this module
+ - fix: the old boolean `dot.fill` ( `false` ) wasn't recognized ( checked `typeof` against `bool` instead of `boolean` ),
+   so `fill="false"` was written and the dots turned black. `false` now uses the background color ( `transparent` by default, i.e. hollow dots ),
+   and `true` uses the series color. the default ( `auto` ) is unchanged
  - fix: `area` mode drew nothing when `area.offset` was left at its default ( 0 isn't filled into the config, so the y range was NaN )
  - fix: switching `legend.position` to `bottom` gave too few y axis ticks until the next resize;
    the legend is now updated and laid out before the y axis height is measured

@@ -31,7 +31,9 @@ mod = ({context, t}) ->
       value: [1 to sample-count].map -> {key: "val#it"}
       order: {key: \order}
   # 樣式預設集: 編輯器套用時先重設為預設值, 再深度合併 config ( palette 與 background 保留 ),
-  # 所以 config 只寫跟預設不同的部分
+  # 所以 config 只寫跟預設不同的部分.
+  # 樣式只管外觀, 不碰 mode / stack / area.* 這類結構設定 - 面積圖、凹凸圖、串流圖等內建圖表
+  # 也用這個模組, 套上會改結構的樣式就壞了
   styles:
     * id: \default, name: {en: "Default", "zh-TW": "預設"}, config: {}
     # 平滑曲線, 不畫點, 加淡格線
@@ -46,13 +48,6 @@ mod = ({context, t}) ->
         line: {stroke-width: 2}
         dot: {size: 4.5, stroke-width: 2, fill: \#fff}
         yaxis: {grid: {show: true, dash: '3 3'}}
-    # 線下填色
-    * id: \area, name: {en: "Area", "zh-TW": "面積填色"}
-      config:
-        mode: \area
-        area: {opacity: 0.15}
-        line: {stroke-width: 2}
-        dot: {show: false}
     # 粗線, 名字直接標在線尾, 不用圖例
     * id: \bold, name: {en: "Bold, labeled", "zh-TW": "粗線直標"}
       config:
@@ -550,7 +545,8 @@ mod = ({context, t}) ->
       # old dot.fill is of type `boolean` which controls if we should fill or not
       # new config provides color with customized `auto` value,
       # indicating use the value of corresponding line automatically.
-      fill = if typeof(cfg.dot.fill) == \bool or !(cfg.dot.fill?) or cfg.dot.fill == \auto =>
+      # 舊的 false 用背景色 ( 預設 transparent, 即空心 ), true 同 auto 用系列色
+      fill = if typeof(cfg.dot.fill) == \boolean or !(cfg.dot.fill?) or cfg.dot.fill == \auto =>
         if cfg.dot.fill => tint.get(d.color) else cfg.background
       else cfg.dot.fill
       # NaN 的點收到底線上淡出; 其他點 partial 時跟著彩線走 - 灰線是背景參照, 真正的值在子集那條
